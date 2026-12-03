@@ -12,6 +12,10 @@ export type PracticeProblemDraft = {
   answer: Answer;
   playAs?: StoneColor;
   wrongHint?: string;
+  /** 1단 힌트: 사고 유도 질문 (정답 좌표 비공개) */
+  thinkHint?: string;
+  /** 시작 코치 한 줄 */
+  coachLine?: string;
   feedback?: string;
 };
 

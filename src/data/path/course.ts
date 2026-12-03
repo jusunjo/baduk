@@ -1,4 +1,4 @@
-import { CAPTURE_INTRO } from "./conceptIntros";
+import { CAPTURE_INTRO, EYES_INTRO, PLACEMENT_INTRO } from "./conceptIntros";
 import type { Course } from "./types";
 
 const P = (x: number, y: number) => ({ x, y });
@@ -21,6 +21,7 @@ export const COURSE: Course = {
           id: "course-placement",
           title: "돌 놓기",
           subtitle: "교차점에 두고, 번갈아 두어요",
+          conceptIntro: PLACEMENT_INTRO,
           exercises: [
             {
               id: "c-place-1",
@@ -236,6 +237,7 @@ export const COURSE: Course = {
           id: "course-illegal",
           title: "둘 수 없는 수",
           subtitle: "숨구멍 없이 두면 안 돼요(따낼 때 제외)",
+          conceptIntro: EYES_INTRO,
           exercises: [
             {
               id: "c-ill-1",

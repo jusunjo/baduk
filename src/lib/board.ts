@@ -58,23 +58,73 @@ function groupAndLiberties(board: Grid, start: Point): { stones: Point[]; libert
   };
 }
 
-/** Place a stone; remove captured opponent groups. Returns null if illegal (occupied / suicide). */
-export function playMove(board: Grid, point: Point, color: StoneColor): Grid | null {
+export type PlayResult = {
+  board: Grid;
+  captured: number;
+  capturedPoints: Point[];
+  /** 다음 수가 두면 안 되는 단순 패 자리 (없으면 null) */
+  ko: Point | null;
+};
+
+/**
+ * Place a stone; remove captured opponent groups.
+ * Returns null if illegal (occupied / suicide / simple ko).
+ */
+export function playMove(
+  board: Grid,
+  point: Point,
+  color: StoneColor,
+  opts?: { ko?: Point | null },
+): PlayResult | null {
   if (board[point.y][point.x]) return null;
+  if (opts?.ko && pointsMatch(opts.ko, point)) return null;
+
   const next = cloneBoard(board);
   next[point.y][point.x] = color;
   const size = board.length;
   const opp: StoneColor = color === "B" ? "W" : "B";
+  const capturedPoints: Point[] = [];
+  const seenCap = new Set<string>();
+
   for (const n of neighbors(size, point)) {
     if (next[n.y][n.x] !== opp) continue;
     const g = groupAndLiberties(next, n);
     if (g.liberties.length === 0) {
-      for (const s of g.stones) next[s.y][s.x] = null;
+      for (const s of g.stones) {
+        const k = keyOf(s);
+        if (seenCap.has(k)) continue;
+        seenCap.add(k);
+        capturedPoints.push(s);
+        next[s.y][s.x] = null;
+      }
     }
   }
+
   const self = groupAndLiberties(next, point);
   if (self.liberties.length === 0) return null;
-  return next;
+
+  // 단순 패: 돌 1개만 따고, 내 돌도 활로 1개면 그 따인 점이 다음 금수
+  let ko: Point | null = null;
+  if (capturedPoints.length === 1 && self.liberties.length === 1) {
+    ko = capturedPoints[0]!;
+  }
+
+  return {
+    board: next,
+    captured: capturedPoints.length,
+    capturedPoints,
+    ko,
+  };
+}
+
+/** 예전 호출부용 — 보드만 필요할 때 */
+export function playMoveBoard(
+  board: Grid,
+  point: Point,
+  color: StoneColor,
+  opts?: { ko?: Point | null },
+): Grid | null {
+  return playMove(board, point, color, opts)?.board ?? null;
 }
 
 export function applySetup(size: number, setup: { color: StoneColor; at: Point }[] = []): Grid {

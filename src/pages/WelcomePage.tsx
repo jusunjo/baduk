@@ -1,24 +1,28 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
-import { Board } from "@/components/Board";
+import { CoachFace } from "@/components/CoachFace";
+import { CoachTerritoryCutscene } from "@/components/CoachTerritoryCutscene";
 import { GameStart } from "@/components/GameStart";
 import { Logo } from "@/components/Logo";
-import { RankOptions } from "@/components/RankPicker";
-import { Headline, PrimaryButton, Reveal, SecondaryButton } from "@/components/Screen";
+import { PrimaryButton, Reveal, SecondaryButton, Headline } from "@/components/Screen";
+import { TerritoryAnim } from "@/components/concept/TerritoryAnim";
+import { COACHES, DEFAULT_COACH_ID, getCoach, type CoachId } from "@/data/coaches";
 import { courseLessonsFlat } from "@/data/path";
-import { emptyBoard, playMove, type Grid } from "@/lib/board";
 import { haptic } from "@/lib/native";
-import { getRank, RANKS, type RankId } from "@/lib/ranks";
+import { getRank } from "@/lib/ranks";
 import { sfx } from "@/lib/sfx";
 import { actions } from "@/lib/store";
 
 const NIGHT = "#131F24";
+const BIG_PICTURE_SEEN = "big-picture-v1";
 
 export function WelcomePage() {
   const navigate = useNavigate();
-  const [step, setStep] = useState<"intro" | "rank" | "boot">("intro");
-  const [current, setCurrent] = useState<RankId>("beginner");
-  const rank = getRank(current);
+  const [step, setStep] = useState<"intro" | "coach" | "lesson" | "boot">("intro");
+  const [coachId, setCoachId] = useState<CoachId | null>(null);
+
+  const rank = getRank("g30");
+  const coach = getCoach(coachId ?? DEFAULT_COACH_ID);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -36,36 +40,128 @@ export function WelcomePage() {
   }, []);
 
   const finishBoot = useCallback(() => {
-    // ‘처음이에요’는 30급 규칙 입문 세션으로 시작
-    const startRank = current === "beginner" ? "g30" : current;
-    actions.completeOnboarding(startRank, null);
+    actions.completeOnboarding("g30", null, coachId ?? DEFAULT_COACH_ID);
+    // 코치 풀 레슨에서 이미 ‘집=승리’를 배웠으니 big-picture 스킵
+    actions.markIntroSeen(BIG_PICTURE_SEEN);
     const first = courseLessonsFlat()[0]?.lesson;
-    navigate(first ? `/mission/${first.id}` : "/learn", { replace: true });
-  }, [current, navigate]);
+    navigate(first ? `/mission/${first.id}` : "/", { replace: true });
+  }, [coachId, navigate]);
 
   if (step === "boot") {
     return (
-      <GameStart boardSize={rank.boardSize} track={rank.track} rankLabel={rank.label} onDone={finishBoot} />
+      <GameStart
+        boardSize={rank.boardSize}
+        track={rank.track}
+        rankLabel={rank.label}
+        coachName={coach.name}
+        coachId={coachId ?? DEFAULT_COACH_ID}
+        onDone={finishBoot}
+      />
+    );
+  }
+
+  if (step === "lesson" && coachId) {
+    return (
+      <CoachTerritoryCutscene
+        coachId={coachId}
+        onDone={() => {
+          sfx.play("start");
+          setStep("boot");
+        }}
+      />
     );
   }
 
   if (step === "intro") {
-    return <TitleScreen onStart={() => setStep("rank")} />;
+    return <TitleScreen onStart={() => setStep("coach")} />;
   }
 
+  // ── 코치 선택 ──
   return (
     <Shell>
       <div className="flex min-h-0 flex-1 flex-col">
         <Reveal>
-          <Headline night>{"바둑을 얼마나\n알고 있나요?"}</Headline>
+          <Headline night>{"누가 옆에서\n가르쳐 줄까요?"}</Headline>
         </Reveal>
         <Reveal order={1}>
           <p className="duo-t2 mt-3 shrink-0 break-keep text-[15px] font-semibold leading-relaxed">
-            잘 모르겠으면 ‘처음이에요’를 고르세요. 나중에 바꿀 수 있어요.
+            미션과 연습에서 계속 같이해요.
           </p>
         </Reveal>
-        <Reveal order={2} className="mt-4 flex min-h-0 flex-1 flex-col">
-          <RankOptions ranks={RANKS} value={current} onChange={setCurrent} dark fill />
+
+        <Reveal order={2} className="mt-4 shrink-0">
+          <div className="flex items-start gap-3">
+            {coachId ? (
+              <CoachFace coachId={coachId} size={72} bounce />
+            ) : (
+              <div
+                className="flex h-[72px] w-[72px] shrink-0 items-center justify-center rounded-full"
+                style={{ backgroundColor: "#1A2C33", border: "2px dashed #37464F" }}
+                aria-hidden
+              >
+                <span className="text-[28px] font-black text-[#37464F]">?</span>
+              </div>
+            )}
+            <div
+              className="relative min-w-0 flex-1 rounded-2xl px-3.5 py-3"
+              style={{
+                backgroundColor: coachId ? "#243830" : "#1A2C33",
+                border: coachId ? "2px solid #58CC02" : "2px solid #37464F",
+              }}
+            >
+              <span
+                className="absolute -left-[7px] top-6 h-3 w-3 rotate-45"
+                style={{
+                  backgroundColor: coachId ? "#243830" : "#1A2C33",
+                  borderBottom: coachId ? "2px solid #58CC02" : "2px solid #37464F",
+                  borderLeft: coachId ? "2px solid #58CC02" : "2px solid #37464F",
+                }}
+                aria-hidden
+              />
+              {coachId ? (
+                <p key={coach.id} className="break-keep text-[17px] font-extrabold leading-snug text-white">
+                  {coach.name}
+                </p>
+              ) : (
+                <p className="break-keep text-[15px] font-extrabold leading-snug text-[#AEB8BE]">
+                  아래 코치 중 한 명을 골라 주세요.
+                </p>
+              )}
+            </div>
+          </div>
+        </Reveal>
+
+        <Reveal order={3} className="mt-5 min-h-0 flex-1 overflow-y-auto pb-2">
+          <div className="grid grid-cols-3 gap-2.5">
+            {COACHES.map((c) => {
+              const on = c.id === coachId;
+              return (
+                <button
+                  key={c.id}
+                  type="button"
+                  onClick={() => {
+                    haptic.tap();
+                    sfx.play("tap");
+                    setCoachId(c.id);
+                  }}
+                  aria-pressed={on}
+                  className="flex flex-col items-center rounded-2xl px-1.5 py-2.5 transition active:scale-[0.97]"
+                  style={{
+                    backgroundColor: on ? "rgba(88,204,2,0.16)" : "#1A2C33",
+                    boxShadow: on ? "inset 0 0 0 2px #58CC02" : "inset 0 0 0 2px #37464F",
+                  }}
+                >
+                  <CoachFace coachId={c.id} size={64} bounce={on} />
+                  <span
+                    className="mt-1.5 text-[14px] font-extrabold"
+                    style={{ color: on ? "#89E219" : "#FFFFFF" }}
+                  >
+                    {c.name}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
         </Reveal>
       </div>
       <Footer>
@@ -77,13 +173,15 @@ export function WelcomePage() {
           </div>
           <PrimaryButton
             night
+            disabled={!coachId}
             onClick={() => {
+              if (!coachId) return;
               haptic.tap();
-              sfx.play("start");
-              setStep("boot");
+              sfx.play("tap");
+              setStep("lesson");
             }}
           >
-            {current === "beginner" ? "시작하기" : `${rank.boardSize}줄에서 시작`}
+            {coachId ? `${coach.name}랑 계속` : "코치를 골라 주세요"}
           </PrimaryButton>
         </div>
       </Footer>
@@ -91,37 +189,13 @@ export function WelcomePage() {
   );
 }
 
+// ── 타이틀 화면 ──
 function TitleScreen({ onStart }: { onStart: () => void }) {
-  const [board, setBoard] = useState<Grid>(() => emptyBoard(7));
-  const [lastMove, setLastMove] = useState<{ x: number; y: number } | null>(null);
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    const show = window.setTimeout(() => setReady(true), 40);
-    const black = window.setTimeout(() => {
-      const next = playMove(emptyBoard(7), { x: 3, y: 3 }, "B");
-      if (next) {
-        setBoard(next);
-        setLastMove({ x: 3, y: 3 });
-        haptic.tap();
-      }
-    }, 520);
-    const white = window.setTimeout(() => {
-      setBoard((prev) => {
-        const next = playMove(prev, { x: 4, y: 3 }, "W");
-        if (next) {
-          setLastMove({ x: 4, y: 3 });
-          haptic.tap();
-          return next;
-        }
-        return prev;
-      });
-    }, 1100);
-    return () => {
-      window.clearTimeout(show);
-      window.clearTimeout(black);
-      window.clearTimeout(white);
-    };
+    const t = window.setTimeout(() => setReady(true), 60);
+    return () => window.clearTimeout(t);
   }, []);
 
   return (
@@ -129,31 +203,39 @@ function TitleScreen({ onStart }: { onStart: () => void }) {
       <div
         className={`flex min-h-0 flex-1 flex-col transition-opacity duration-500 ${ready ? "opacity-100" : "opacity-0"}`}
       >
-        <div className="flex items-center gap-2 pt-2">
-          <Logo size={28} />
-          <span className="font-display text-[18px] font-extrabold tracking-tight text-white">한수</span>
+        {/* 로고 */}
+        <div className="flex shrink-0 items-center gap-2 pb-1 pt-1">
+          <Logo size={26} />
+          <span className="font-display text-[17px] font-extrabold tracking-tight text-white">한수</span>
         </div>
 
-        <div className="mt-8 flex items-start gap-3">
-          <Mascot />
-          <div className="relative mt-2 min-w-0 flex-1 rounded-2xl border-2 border-duo-night-line bg-duo-night-2 px-4 py-3.5">
-            <span
-              className="absolute -left-[7px] top-5 h-3 w-3 rotate-45 border-b-2 border-l-2 border-duo-night-line bg-duo-night-2"
+        {/* 히어로 보드 */}
+        <div className="flex min-h-0 flex-1 items-center justify-center py-3">
+          <div
+            className="relative"
+            style={{ width: "clamp(200px, 60vmin, 320px)" }}
+          >
+            {/* 보드 뒤 글로우 */}
+            <div
+              className="absolute inset-0 -z-10 rounded-full opacity-30 blur-3xl"
+              style={{ background: "radial-gradient(ellipse, #58CC02 0%, transparent 70%)" }}
               aria-hidden
             />
-            <h1 className="break-keep text-[22px] font-extrabold leading-snug tracking-tight text-white">
-              바둑, 생각보다 어렵지 않아요
-            </h1>
-            <p className="duo-t2 mt-2 break-keep text-[14px] font-semibold leading-relaxed">
-              판 위에 돌을 놓으며 규칙을 익혀요. 몰라도 바로 시작해요.
-            </p>
+            <TerritoryAnim className="drop-shadow-xl" />
           </div>
         </div>
 
-        <div className="relative mt-8 flex flex-1 items-center justify-center pb-2">
-          <div className="w-full max-w-[320px] rounded-[28px] border-2 border-duo-night-line bg-duo-night-2 p-3">
-            <Board size={7} board={board} lastMove={lastMove} interactive={false} showSize={false} className="max-w-none" />
-          </div>
+        {/* 텍스트 */}
+        <div className="shrink-0 pb-5">
+          <h1 className="break-keep text-[28px] font-extrabold leading-tight tracking-tight text-white">
+            바둑은<br />집 짓기 게임이에요
+          </h1>
+          <p className="mt-1.5 text-[15px] font-extrabold text-[#89E219]">
+            집이 많은 쪽이 이겨요!
+          </p>
+          <p className="mt-2 break-keep text-[14px] font-semibold leading-relaxed text-[#7A8A90]">
+            규칙은 10분이면 다 배울 수 있어요.
+          </p>
         </div>
       </div>
 
@@ -166,35 +248,10 @@ function TitleScreen({ onStart }: { onStart: () => void }) {
             onStart();
           }}
         >
-          한 판 시작하기
+          무료로 시작하기
         </PrimaryButton>
       </Footer>
     </Shell>
-  );
-}
-
-function Mascot() {
-  return (
-    <div className="relative shrink-0 animate-companion-bob" aria-hidden>
-      <svg viewBox="0 0 72 88" className="h-[88px] w-[72px]">
-        <ellipse cx="36" cy="82" rx="18" ry="5" fill="#0B1519" opacity="0.45" />
-        <circle cx="36" cy="48" r="28" fill="#58CC02" />
-        <circle cx="36" cy="48" r="28" fill="url(#hansuWelcomeGlow)" opacity="0.35" />
-        <circle cx="26" cy="44" r="7" fill="#fff" />
-        <circle cx="46" cy="44" r="7" fill="#fff" />
-        <circle cx="27.5" cy="45" r="3.2" fill="#131F24" />
-        <circle cx="47.5" cy="45" r="3.2" fill="#131F24" />
-        <path d="M28 58c4 5 12 5 16 0" stroke="#131F24" strokeWidth="3" fill="none" strokeLinecap="round" />
-        <circle cx="18" cy="58" r="5" fill="#46A302" />
-        <circle cx="54" cy="58" r="5" fill="#46A302" />
-        <defs>
-          <radialGradient id="hansuWelcomeGlow" cx="0.35" cy="0.3" r="0.7">
-            <stop offset="0" stopColor="#fff" stopOpacity="0.5" />
-            <stop offset="1" stopColor="#58CC02" stopOpacity="0" />
-          </radialGradient>
-        </defs>
-      </svg>
-    </div>
   );
 }
 

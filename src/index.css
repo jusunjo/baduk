@@ -229,3 +229,42 @@ body {
   transform-origin: center;
   animation: cap-poof 6.2s ease-out both;
 }
+
+/* 집짓기 — 영토 색칠 */
+@keyframes terr-wipe {
+  from { clip-path: inset(0 100% 0 0); }
+  to   { clip-path: inset(0 0 0 0); }
+}
+@keyframes terr-wipe-rev {
+  from { clip-path: inset(0 0 0 100%); }
+  to   { clip-path: inset(0 0 0 0); }
+}
+@keyframes terr-label-in {
+  from { opacity: 0; transform: scale(0.7); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+.terr-black {
+  clip-path: inset(0 100% 0 0);
+  animation: terr-wipe 1s cubic-bezier(0.22, 1, 0.36, 1) 1.2s both;
+}
+.terr-white {
+  clip-path: inset(0 0 0 100%);
+  animation: terr-wipe-rev 1s cubic-bezier(0.22, 1, 0.36, 1) 2.5s both;
+}
+.terr-label {
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+  animation: terr-label-in 0.5s ease-out 3.8s both;
+}
+/* 온보딩 컷씬용 — ~3초 안에 끝나게 */
+.terr-black.terr-fast {
+  animation: terr-wipe 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.25s both;
+}
+.terr-white.terr-fast {
+  animation: terr-wipe-rev 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.85s both;
+}
+.terr-label.terr-fast {
+  animation: terr-label-in 0.35s ease-out 1.35s both;
+}

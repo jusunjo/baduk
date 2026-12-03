@@ -157,7 +157,7 @@ function ExamProblemView({
     if (!el) return;
     const ro = new ResizeObserver(([e]) => {
       const { width, height } = e.contentRect;
-      setSide(Math.floor(Math.min(width, height, 480)));
+      setSide(Math.floor(Math.min(width, height, 720)));
     });
     ro.observe(el);
     return () => ro.disconnect();
@@ -192,7 +192,7 @@ function ExamProblemView({
   const onPlay = useCallback(
     (point: { x: number; y: number }) => {
       if (solved) return;
-      const after = isAnswer(point, resolved, board) ? playMove(board, point, playAs) : null;
+      const after = isAnswer(point, resolved, board) ? playMove(board, point, playAs)?.board ?? null : null;
       if (after) {
         haptic.correct();
         sfx.play("correct");

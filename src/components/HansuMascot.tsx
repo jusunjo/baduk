@@ -1,19 +1,17 @@
-import { Logo } from "@/components/Logo";
+import { CoachFace } from "@/components/CoachFace";
+import type { CoachId } from "@/data/coaches";
 
-/** 한수 비서 — 브랜드 로고 */
+/** 학습 코치 얼굴 (온보딩에서 고른 캐릭터) */
 export function HansuMascot({
   size = 56,
   bounce = true,
   className = "",
+  coachId,
 }: {
   size?: number;
   bounce?: boolean;
   className?: string;
+  coachId?: CoachId;
 }) {
-  return (
-    <Logo
-      size={size}
-      className={`select-none ${bounce ? "animate-companion-bob" : ""} ${className}`}
-    />
-  );
+  return <CoachFace size={size} bounce={bounce} className={className} coachId={coachId} />;
 }

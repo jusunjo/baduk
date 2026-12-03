@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { CoachTip } from "@/components/ModeGuide";
 import { getRankModule, type PathItem, type RankModule, type RankStageKind } from "@/data/path";
 import { RANK_CATALOG } from "@/data/path/rankUnits";
 import { buildPartStages } from "@/data/path/stages";
@@ -53,12 +54,26 @@ export function LearnPath() {
   };
 
   const sections = buildSections(p);
+  const nextNode = findNextNode(sections, p.nextId);
+  const coachLine = coachLineFor(nextNode, p.nextTitle);
+
+  const startNext = () => {
+    if (!nextNode) return;
+    sfx.play("start");
+    if (nextNode.kind === "exam" && nextNode.item?.kind === "rank-exam") {
+      navigate(`/exam/${nextNode.item.module.rankId}`);
+      return;
+    }
+    navigate(`/mission/${nextNode.key}`);
+  };
 
   /** 듀오식 S커브 — transform 없이 margin으로 이동 (sticky 스택 꼬임 방지) */
   let zigIndex = 0;
 
   return (
     <div className="relative z-0 space-y-8 pb-[max(7rem,calc(var(--nav-h,72px)+3rem))] pt-1">
+      <CoachTip line={coachLine} />
+
       {sections.map((sec) => {
         const playable = sec.nodes.filter((n) => n.kind === "mission" || n.kind === "exam");
         const anyCurrent = playable.some((n) => stateOf(n.key) === "current");
@@ -143,8 +158,49 @@ export function LearnPath() {
           </section>
         );
       })}
+
+      {nextNode ? (
+        <div
+          className="pointer-events-none sticky bottom-[calc(var(--nav-h,72px)+10px)] z-20 -mx-1 pt-2"
+          style={{ paddingBottom: 2 }}
+        >
+          <div
+            className="pointer-events-auto rounded-[22px] p-3"
+            style={{ backgroundColor: "#131F24", border: "2px solid #37464F", boxShadow: "0 10px 28px rgba(0,0,0,0.35)" }}
+          >
+            <p className="duo-t3 text-[11px] font-extrabold uppercase tracking-wide">다음 미션</p>
+            <p className="mt-0.5 truncate text-[15px] font-extrabold text-white">{nextNode.title}</p>
+            <button
+              type="button"
+              onClick={startNext}
+              className="mt-2.5 flex h-12 w-full items-center justify-center rounded-2xl text-[16px] font-extrabold text-white transition active:translate-y-[3px]"
+              style={{ backgroundColor: "#58CC02", boxShadow: "0 4px 0 #46A302" }}
+            >
+              다음 레슨
+            </button>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
+}
+
+function findNextNode(sections: PathSection[], nextId: string | null): PathNode | null {
+  if (!nextId) return null;
+  for (const sec of sections) {
+    const hit = sec.nodes.find((n) => n.key === nextId);
+    if (hit) return hit;
+  }
+  return null;
+}
+
+function coachLineFor(node: PathNode | null, fallbackTitle: string | null): string {
+  if (!node) return "이 구간의 미션을 모두 마쳤어요. 급수 탭에서 다음을 확인해 보세요.";
+  if (node.kind === "exam") return "승급 시험이에요. 여유 있을 때 도전해 보세요.";
+  if (node.kind === "drill") return `반복으로 감을 남겨요. 지금은 ‘${node.title}’이에요.`;
+  if (node.kind === "situation") return `실전처럼 풀어 봐요. 지금은 ‘${node.title}’이에요.`;
+  if (node.kind === "test") return `짧게 확인해요. 지금은 ‘${node.title}’이에요.`;
+  return `판 위에서 한 수씩 가요. 지금은 ‘${fallbackTitle ?? node.title}’이에요.`;
 }
 
 /** 듀오 패스: 가운데 → 왼쪽 → 가운데 → 오른쪽 … */

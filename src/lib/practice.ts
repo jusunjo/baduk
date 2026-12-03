@@ -26,6 +26,8 @@ export type PracticeItem = {
   highlight?: Point[];
   feedback?: string;
   wrongHint?: string;
+  thinkHint?: string;
+  coachLine?: string;
   libertiesFor?: StoneColor | "both";
 };
 
@@ -69,6 +71,8 @@ function toItem(
     playAs: problem.playAs,
     feedback: problem.feedback,
     wrongHint: problem.wrongHint,
+    thinkHint: problem.thinkHint,
+    coachLine: problem.coachLine,
   };
 }
 

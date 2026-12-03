@@ -13,6 +13,7 @@ import { PracticePage } from "./pages/PracticePage";
 import { PracticePlayPage } from "./pages/PracticePlayPage";
 import { AiHubPage } from "./pages/AiHubPage";
 import { AiPlayPage } from "./pages/AiPlayPage";
+import { BigPictureIntroPage } from "./pages/BigPictureIntroPage";
 import { WelcomePage } from "./pages/WelcomePage";
 
 const TABS = ["/", "/learn", "/practice", "/play", "/path"]; // /learn redirects to /
@@ -54,7 +55,7 @@ export function App() {
     if (currentRank === "beginner") actions.setCurrentRank("g30");
   }, [currentRank]);
 
-  if (!currentRank && pathname !== "/welcome") {
+  if (!currentRank && pathname !== "/welcome" && pathname !== "/intro") {
     return <Navigate to="/welcome" replace />;
   }
 
@@ -62,6 +63,7 @@ export function App() {
     <>
       <Routes>
         <Route path="/welcome" element={<WelcomePage />} />
+        <Route path="/intro" element={<BigPictureIntroPage />} />
         <Route path="/" element={<HomePage />} />
         <Route path="/learn" element={<LearnPage />} />
         <Route path="/learn/:lessonId" element={<LessonPlayPage />} />

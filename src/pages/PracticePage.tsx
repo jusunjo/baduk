@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { Board } from "@/components/Board";
+import { ModeGuide, useModeGuide } from "@/components/ModeGuide";
 import { Reveal, Screen } from "@/components/Screen";
 import { applySetup } from "@/lib/board";
 import { listConcepts } from "@/lib/practice";
@@ -10,6 +11,7 @@ import { sfx } from "@/lib/sfx";
 export function PracticePage() {
   const navigate = useNavigate();
   const p = useProgress();
+  const practiceGuide = useModeGuide("practice");
   const concepts = useMemo(() => (p.rank ? listConcepts(p.rank.track) : []), [p.rank]);
 
   if (!p.rank) return null;
@@ -28,18 +30,39 @@ export function PracticePage() {
 
   return (
     <Screen nav gray title="문제">
+      <ModeGuide mode="practice" open={practiceGuide.open} onClose={practiceGuide.dismiss} />
       <Reveal className="px-1 pt-2">
         <div
           className="rounded-2xl px-4 py-4 text-white"
           style={{ backgroundColor: "#1CB0F6", boxShadow: "0 4px 0 #1899D6" }}
         >
-          <p className="text-[13px] font-extrabold text-white/90">연습</p>
-          <p className="mt-0.5 text-[20px] font-extrabold tracking-tight">개념별 문제 풀기</p>
-          <p className="mt-1 text-[13px] font-bold text-white/90">
-            개념 {concepts.length}개 · {totalProblems}문항
+          <p className="text-[13px] font-extrabold text-white/90">패턴 연습</p>
+          <p className="mt-0.5 text-[20px] font-extrabold tracking-tight">한 포지션, 한 수</p>
+          <p className="mt-1 break-keep text-[13px] font-bold text-white/90">
+            개념 {concepts.length}개 · {totalProblems}문항 · 세션 힌트 3회
           </p>
         </div>
       </Reveal>
+
+      {concepts[0]?.problems[0] ? (
+        <Reveal order={1} className="mt-3 px-1">
+          <button
+            type="button"
+            onClick={() => {
+              sfx.play("start");
+              navigate(`/practice/${concepts[0]!.lessonId}/${concepts[0]!.problems[0]!.problemId}`);
+            }}
+            className="flex w-full items-center justify-between rounded-2xl px-4 py-3.5 text-left transition active:translate-y-[2px]"
+            style={{ backgroundColor: "#58CC02", boxShadow: "0 4px 0 #46A302" }}
+          >
+            <span>
+              <span className="block text-[13px] font-extrabold text-white/90">쉬운 한 수부터</span>
+              <span className="mt-0.5 block text-[16px] font-extrabold text-white">{concepts[0].title}</span>
+            </span>
+            <span className="text-[15px] font-extrabold text-white">시작 →</span>
+          </button>
+        </Reveal>
+      ) : null}
 
       {concepts.length === 0 ? (
         <Reveal order={1} className="mt-10 px-1 text-center">
@@ -49,7 +72,7 @@ export function PracticePage() {
       ) : (
         <div className="mt-5 space-y-6 pb-4">
           {byChapter.map(([chapter, list], ci) => (
-            <Reveal key={chapter} order={Math.min(ci + 1, 5)} className="px-0.5">
+            <Reveal key={chapter} order={Math.min(ci + 2, 6)} className="px-0.5">
               <p className="duo-t3 mb-2.5 px-1 text-[13px] font-extrabold uppercase tracking-wide">{chapter}</p>
               <ul className="space-y-3">
                 {list.map((c) => {

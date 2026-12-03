@@ -118,7 +118,7 @@ function useStageSize() {
     if (!el) return;
     const ro = new ResizeObserver(([e]) => {
       const { width, height } = e.contentRect;
-      setSide(Math.floor(Math.min(width, height, 480)));
+      setSide(Math.floor(Math.min(width, height, 720)));
     });
     ro.observe(el);
     return () => ro.disconnect();
@@ -277,7 +277,7 @@ function SessionPlay({
     setPlaying(true);
     const ids = autoplay.map((m, i) =>
       window.setTimeout(() => {
-        setBoard((b) => playMove(b, m.at, m.color) ?? b);
+        setBoard((b) => playMove(b, m.at, m.color)?.board ?? b);
         setLastMove(m.at);
       }, 450 + i * 650),
     );
@@ -399,7 +399,7 @@ function SessionPlay({
 
   const onPlay = (point: Point) => {
     if (!needsPlay || !activeAnswer) return;
-    const after = isAnswer(point, resolved, board) ? playMove(board, point, activePlayAs) : null;
+    const after = isAnswer(point, resolved, board) ? playMove(board, point, activePlayAs)?.board ?? null : null;
     if (after) {
       haptic.correct();
       aiBoard.clearFeedback();
@@ -417,7 +417,7 @@ function SessionPlay({
         setReplying(true);
         later(() => {
           const at = activeReply(point);
-          const answered = playMove(after, at, activePlayAs === "W" ? "B" : "W");
+          const answered = playMove(after, at, activePlayAs === "W" ? "B" : "W")?.board ?? null;
           if (answered) {
             haptic.tap();
             setBoard(answered);
@@ -714,7 +714,7 @@ function LegacyPlay({
     setPlaying(true);
     const ids = autoplay.map((m, i) =>
       window.setTimeout(() => {
-        setBoard((b) => playMove(b, m.at, m.color) ?? b);
+        setBoard((b) => playMove(b, m.at, m.color)?.board ?? b);
         setLastMove(m.at);
       }, 450 + i * 650),
     );
@@ -772,7 +772,7 @@ function LegacyPlay({
 
   const onPlay = (point: Point) => {
     if (!needsPlay || !step) return;
-    const after = isAnswer(point, resolved, board) ? playMove(board, point, step.playAs ?? "B") : null;
+    const after = isAnswer(point, resolved, board) ? playMove(board, point, step.playAs ?? "B")?.board ?? null : null;
     if (after) {
       haptic.correct();
       aiBoard.clearFeedback();
@@ -791,7 +791,7 @@ function LegacyPlay({
         setReplying(true);
         later(() => {
           const at = reply(point);
-          const answered = playMove(after, at, step.playAs === "W" ? "B" : "W");
+          const answered = playMove(after, at, step.playAs === "W" ? "B" : "W")?.board ?? null;
           if (answered) {
             haptic.tap();
             setBoard(answered);

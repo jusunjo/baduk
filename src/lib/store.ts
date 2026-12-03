@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { DEFAULT_COACH_ID, type CoachId } from "@/data/coaches";
 import { addDays, dayKey, startOfToday } from "./date";
 import type { Exercise } from "@/data/path/types";
 import type { RankId } from "./ranks";
@@ -16,6 +17,8 @@ export interface AppState {
   /** null이면 온보딩 */
   currentRank: RankId | null;
   goal: Goal | null;
+  /** 온보딩에서 고른 코치 */
+  coachId: CoachId;
   /** lessonId -> completedAt */
   completed: Record<string, number>;
   /** conceptIntro.id -> 본 시각 */
@@ -46,6 +49,7 @@ const EMPTY: AppState = {
   version: 2,
   currentRank: null,
   goal: null,
+  coachId: DEFAULT_COACH_ID,
   completed: {},
   introSeen: {},
   lastLessonId: null,
@@ -59,15 +63,22 @@ const EMPTY: AppState = {
   reviewDoneDay: null,
 };
 
+const COACH_IDS = new Set<string>(["haru", "sai", "aki", "mori", "toya", "yuna"]);
+
 function migrate(raw: Record<string, unknown>): AppState {
   const introSeen =
     raw.introSeen && typeof raw.introSeen === "object" && !Array.isArray(raw.introSeen)
       ? (raw.introSeen as Record<string, number>)
       : {};
+  const coachId =
+    typeof raw.coachId === "string" && COACH_IDS.has(raw.coachId)
+      ? (raw.coachId as CoachId)
+      : DEFAULT_COACH_ID; // 예전 동물 코치 id는 기본값으로 이전
   return {
     ...EMPTY,
     ...raw,
     version: 2,
+    coachId,
     introSeen,
     xp: typeof raw.xp === "number" ? raw.xp : 0,
     xpToday: typeof raw.xpToday === "number" ? raw.xpToday : 0,
@@ -139,8 +150,12 @@ function withXp(from: AppState, amount: number): Pick<AppState, "xp" | "xpToday"
 }
 
 export const actions = {
-  completeOnboarding(currentRank: RankId, goal: Goal | null = null) {
-    set({ ...state, currentRank, goal });
+  completeOnboarding(currentRank: RankId, goal: Goal | null = null, coachId: CoachId = DEFAULT_COACH_ID) {
+    set({ ...state, currentRank, goal, coachId });
+  },
+
+  setCoach(coachId: CoachId) {
+    set({ ...state, coachId });
   },
 
   setCurrentRank(currentRank: RankId) {

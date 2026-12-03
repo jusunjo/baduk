@@ -58,7 +58,7 @@ export function Board3DPage() {
     }
     haptic.tap();
     sfx.play("tap");
-    setBoard(next);
+    setBoard(next.board);
     setLastMove(p);
     setTurn(turn === "B" ? "W" : "B");
   };

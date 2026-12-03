@@ -4,6 +4,7 @@ import { PrimaryButton } from "@/components/Screen";
 import type { ConceptIntro } from "@/data/path/types";
 import { sfx } from "@/lib/sfx";
 import { CaptureDoorsAnim } from "./CaptureDoorsAnim";
+import { TerritoryAnim } from "./TerritoryAnim";
 
 const BRIDGE_AT_MS = 5200;
 
@@ -30,8 +31,9 @@ export function ConceptIntroOverlay({
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex flex-1 flex-col items-center justify-center gap-5 px-1 pb-4">
-        <div className="w-full">
-          {intro.animation === "capture-doors" ? <CaptureDoorsAnim playing /> : null}
+        <div className="flex w-full items-center justify-center">
+          {intro.animation === "capture-doors" && <CaptureDoorsAnim playing />}
+          {intro.animation === "territory-fill" && <TerritoryAnim />}
         </div>
 
         <div className="flex w-full max-w-[340px] items-start gap-3">

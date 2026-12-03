@@ -34,11 +34,13 @@ export type PathLesson = {
   subtitle?: string;
   /** 복습 레슨 */
   review?: boolean;
+  /** 이 레슨 진입 시 보여줄 개념 인트로 */
+  conceptIntro?: ConceptIntro;
   exercises: Exercise[];
 };
 
 /** 일상 비유 마이크로 애니 클립 id */
-export type ConceptAnimationId = "capture-doors";
+export type ConceptAnimationId = "capture-doors" | "territory-fill" | "none";
 
 /** 대단원 진입 시 일상 비유 인트로 */
 export type ConceptIntro = {

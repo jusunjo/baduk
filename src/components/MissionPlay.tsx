@@ -3,12 +3,15 @@ import { Board } from "@/components/Board";
 import { BoardBuddy } from "@/components/BoardBuddy";
 import { useSquareFit } from "@/hooks/useSquareFit";
 import { Confetti, PraiseBadge, pickPraise, useCelebrate } from "@/components/Celebrate";
+import { HansuMascot } from "@/components/HansuMascot";
 import { PrimaryButton } from "@/components/Screen";
 import type { Point } from "@/data/curriculum";
 import type { Exercise } from "@/data/path/types";
 import { aiBoard, gridToStones } from "@/lib/aiBoard";
 import { aiChat } from "@/lib/aiChat";
 import { applySetup, keyOf, playMove, pointsMatch, type Grid } from "@/lib/board";
+import { useCoach } from "@/lib/coach";
+import { consumeHint, useHintBudget } from "@/lib/hintBudget";
 import { haptic } from "@/lib/native";
 import { sfx, XP_PER_CORRECT } from "@/lib/sfx";
 import { actions } from "@/lib/store";
@@ -72,11 +75,15 @@ export function MissionPlay({
   const [picked, setPicked] = useState<Point | null>(null);
   const [lastMove, setLastMove] = useState<Point | null>(null);
   const [earnedXp, setEarnedXp] = useState(0);
+  const [hintOn, setHintOn] = useState(false);
+  const { remaining: hintLeft, canUse: hasHintLeft } = useHintBudget();
+  const coach = useCoach();
   const { burst, praise, celebrate } = useCelebrate();
   const fit = useSquareFit<HTMLDivElement>(400);
 
   const ex = queue[idx];
   const choiceH = useMemo(() => choiceSlotHeight(exercises), [exercises]);
+  const hintEligible = !!ex && ex.type === "move" && !ok && !(ex.marks?.length);
 
   useEffect(() => {
     if (!ex) return;
@@ -111,6 +118,15 @@ export function MissionPlay({
     setWrong(null);
     setPicked(null);
     setLastMove(null);
+    setHintOn(false);
+  };
+
+  const showHint = () => {
+    if (!hintEligible || hintOn || !hasHintLeft) return;
+    if (!consumeHint()) return;
+    sfx.play("tap");
+    haptic.tap();
+    setHintOn(true);
   };
 
   const finish = (xp: number) => {
@@ -199,14 +215,11 @@ export function MissionPlay({
       return;
     }
     const good = (ex.correct ?? []).some((c) => pointsMatch(c, p));
-    setBoard(next);
+    setBoard(next.board);
     setPicked(p);
     setLastMove(p);
     if (good) {
-      const opponent = playAs === "W" ? "B" : "W";
-      const captured =
-        board.flat().filter((c) => c === opponent).length - next.flat().filter((c) => c === opponent).length;
-      if (captured > 0) succeed(undefined, { praise: `따냈어요! +${captured}`, tone: "orange" });
+      if (next.captured > 0) succeed(undefined, { praise: `따냈어요! +${next.captured}`, tone: "orange" });
       else succeed();
     } else fail(p);
   };
@@ -225,24 +238,85 @@ export function MissionPlay({
 
   const choices = ex.choices ?? [];
   const compactChoices = choices.length > 0 && choices.every((c) => c.label.length <= 4);
+  const sideLabel = (ex.playAs ?? "B") === "W" ? "백" : "흑";
+  const coachSpeech = ok ? feedback ?? "좋아요!" : ex.prompt;
+  const softHighlights =
+    hintOn && hintEligible ? (ex.correct ?? []).filter((p) => !board[p.y]?.[p.x]) : [];
+
+  const hintDisabled = hintOn || !hasHintLeft;
+  const hintLabel = hintOn ? "사용함" : hasHintLeft ? `남은 ${hintLeft}회` : "없음";
+  const hintButton = hintEligible ? (
+    <button
+      type="button"
+      onClick={showHint}
+      disabled={hintDisabled}
+      className="flex h-14 w-[38%] shrink-0 flex-col items-center justify-center gap-0 rounded-2xl font-extrabold leading-tight transition active:translate-y-[2px] disabled:opacity-45"
+      style={{
+        backgroundColor: "#243830",
+        color: "#89E219",
+        border: "2px solid #37464F",
+        boxShadow: hintDisabled ? "none" : "0 4px 0 #0B1519",
+      }}
+      aria-label={hintOn ? "힌트 사용함" : hasHintLeft ? `힌트 남은 ${hintLeft}회` : "힌트 없음"}
+    >
+      <span className="flex items-center gap-1 text-[15px]">
+        <HintBulb />
+        힌트
+      </span>
+      <span className="text-[11px] font-bold opacity-90">{hintLabel}</span>
+    </button>
+  ) : null;
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       {/* 프롬프트 높이 고정 — 힌트/문장 길이 바뀌어도 보드가 덜컹이지 않게 */}
       <div className="shrink-0 px-1" style={{ minHeight: 88 }}>
-        <div className="mb-1.5 flex items-center justify-between gap-2">
+        <div className="mb-1.5 flex flex-wrap items-center gap-2">
           <div className="inline-flex items-center gap-1.5 rounded-lg bg-[#CE82FF]/20 px-2.5 py-1">
             <span className="flex h-4 w-4 items-center justify-center rounded-md bg-[#CE82FF] text-[10px] font-black text-white">
               ◆
             </span>
             <span className="duo-t-berry text-[12px] font-extrabold">{title}</span>
           </div>
+          {ex.type !== "read" ? (
+            <span
+              className="inline-flex items-center rounded-lg px-2.5 py-1 text-[12px] font-extrabold text-white"
+              style={{ backgroundColor: "rgba(28,176,246,0.28)" }}
+            >
+              {sideLabel} 차례
+            </span>
+          ) : null}
           {hearts <= 0 ? null : <BoardBuddy docked />}
         </div>
-        <p className="duo-t1 line-clamp-2 break-keep text-[18px] font-extrabold leading-snug sm:text-[22px]">{ex.prompt}</p>
-        <p className="duo-t2 mt-1 min-h-[18px] text-[12px] font-bold sm:text-[13px]">
-          {ex.hint && !feedback ? `힌트: ${ex.hint}` : "\u00a0"}
-        </p>
+
+        {ex.type !== "read" ? (
+          <div className="flex items-start gap-2.5">
+            <HansuMascot size={44} bounce={!ok} />
+            <div
+              className="relative min-w-0 flex-1 rounded-2xl px-3.5 py-3"
+              style={{ backgroundColor: "#243830", border: "2px solid #58CC02" }}
+            >
+              <span
+                className="absolute -left-[7px] top-5 h-3 w-3 rotate-45"
+                style={{
+                  backgroundColor: "#243830",
+                  borderBottom: "2px solid #58CC02",
+                  borderLeft: "2px solid #58CC02",
+                }}
+                aria-hidden
+              />
+              <p className="text-[11px] font-extrabold tracking-wide text-[#89E219]">{coach.name}</p>
+              <p
+                key={coachSpeech}
+                className="mt-1 break-keep text-[17px] font-extrabold leading-snug text-white sm:text-[18px]"
+              >
+                {coachSpeech}
+              </p>
+            </div>
+          </div>
+        ) : (
+          <p className="break-keep text-[20px] font-extrabold leading-snug text-white sm:text-[22px]">{ex.prompt}</p>
+        )}
       </div>
 
       {burst && <Confetti key={burst.id} big={burst.big} />}
@@ -264,6 +338,7 @@ export function MissionPlay({
             size={ex.size}
             board={board}
             marks={ex.marks}
+            highlights={softHighlights}
             onPlay={ex.type === "read" ? undefined : onTap}
             interactive={ex.type !== "read" && !ok}
             lastMove={lastMove}
@@ -347,21 +422,43 @@ export function MissionPlay({
             {idx + 1 >= queue.length ? "완료" : "계속하기"}
           </PrimaryButton>
         ) : wrong ? (
-          <PrimaryButton
-            night
-            onClick={() => {
-              sfx.play("tap");
-              load(idx);
-            }}
-          >
-            다시 두기
-          </PrimaryButton>
+          <div className="flex gap-2">
+            {hintButton}
+            <div className="min-w-0 flex-1">
+              <PrimaryButton
+                night
+                onClick={() => {
+                  sfx.play("tap");
+                  load(idx);
+                }}
+              >
+                다시 두기
+              </PrimaryButton>
+            </div>
+          </div>
+        ) : hintButton ? (
+          <div className="flex gap-2">
+            {hintButton}
+            <div className="min-w-0 flex-1">
+              <PrimaryButton night disabled>
+                {ex.type === "choice" ? "골라 보세요" : "판을 눌러요"}
+              </PrimaryButton>
+            </div>
+          </div>
         ) : (
           <PrimaryButton night disabled>
-            {ex.type === "choice" ? "골라 보세요" : "판을 눌러 보세요"}
+            {ex.type === "choice" ? "골라 보세요" : "판을 눌러요"}
           </PrimaryButton>
         )}
       </div>
     </div>
+  );
+}
+
+function HintBulb() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor" aria-hidden>
+      <path d="M9 21h6v-1.5H9V21Zm3-19a7 7 0 0 0-4 12.6V17h8v-2.4A7 7 0 0 0 12 2Zm-2.5 13.2.5.3h4l.5-.3A5.5 5.5 0 1 1 9.5 15.2Z" />
+    </svg>
   );
 }

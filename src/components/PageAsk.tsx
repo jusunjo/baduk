@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useLocation } from "react-router-dom";
 import { HansuMascot } from "@/components/HansuMascot";
 import { useHansuAsk } from "@/hooks/useHansuAsk";
+import { useCoach } from "@/lib/coach";
 import { Spinner } from "./Screen";
 import { Sheet } from "./Sheet";
 
@@ -12,6 +13,7 @@ import { Sheet } from "./Sheet";
 export function PageAsk() {
   const { pathname } = useLocation();
   const h = useHansuAsk();
+  const coach = useCoach();
   const [draft, setDraft] = useState("");
   const [sheetOpen, setSheetOpen] = useState(false);
 
@@ -46,7 +48,7 @@ export function PageAsk() {
       <button
         type="button"
         onClick={open}
-        aria-label="한수에게 묻기"
+        aria-label={`${coach.name}에게 묻기`}
         className={`fixed right-4 z-40 flex h-12 items-center gap-2 rounded-full bg-[#1a1f27] pl-1 pr-3.5 text-[13px] font-semibold text-white shadow-[0_8px_24px_rgba(25,31,40,0.28)] transition active:scale-95 ${
           hasNav
             ? "bottom-[calc(12px+var(--nav-h,72px))]"
@@ -56,11 +58,11 @@ export function PageAsk() {
         <span className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-[10px]">
           <HansuMascot size={36} bounce={false} />
         </span>
-        한수
+        {coach.name}
       </button>
 
       {sheetOpen && (
-        <Sheet title="한수" onClose={close}>
+        <Sheet title={coach.name} onClose={close}>
           <div className="pb-2">
             <div className="flex max-h-[42dvh] items-start gap-3 overflow-y-auto rounded-[22px] bg-gradient-to-br from-[#f7efe2] to-toss-soft2 px-3.5 py-3.5">
               <HansuMascot size={52} bounce={!h.loading} />

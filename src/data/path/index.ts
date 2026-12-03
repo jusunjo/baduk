@@ -59,8 +59,12 @@ export function findCourseLesson(lessonId: string): { unitId: string; lesson: Pa
 export function getConceptIntroForMission(missionId: string, rankId: RankId | null): ConceptIntro | null {
   for (const u of COURSE.units) {
     const lesson = u.lessons.find((l) => l.id === missionId);
-    if (!lesson || !u.conceptIntro) continue;
-    if (u.conceptIntro.forLessonId && u.conceptIntro.forLessonId !== missionId) continue;
+    if (!lesson) continue;
+    // 레슨 레벨 conceptIntro 우선
+    if (lesson.conceptIntro) return lesson.conceptIntro;
+    // 유닛 레벨 (forLessonId 매칭)
+    if (!u.conceptIntro) break;
+    if (u.conceptIntro.forLessonId && u.conceptIntro.forLessonId !== missionId) break;
     return u.conceptIntro;
   }
 

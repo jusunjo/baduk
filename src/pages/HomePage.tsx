@@ -2,6 +2,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Confetti, useCelebrate } from "@/components/Celebrate";
 import { LearnPath } from "@/components/LearnPath";
+import { ModeGuide, useModeGuide } from "@/components/ModeGuide";
 import { RankBadge } from "@/components/RankPicker";
 import { Screen } from "@/components/Screen";
 import { dayKey, startOfToday } from "@/lib/date";
@@ -16,6 +17,7 @@ export function HomePage() {
   const p = useProgress();
   const { burst, celebrate } = useCelebrate();
   const celebrated = useRef(false);
+  const learnGuide = useModeGuide("learn");
 
   useEffect(() => {
     const st = location.state as { celebrateHome?: boolean } | null;
@@ -32,6 +34,7 @@ export function HomePage() {
 
   return (
     <Screen nav gray right={<RankBadge label={p.rank.short} onClick={() => navigate("/path")} />}>
+      <ModeGuide mode="learn" open={learnGuide.open} onClose={learnGuide.dismiss} />
       {burst && <Confetti key={burst.id} big={burst.big} originY={22} />}
       <div
         className="sticky top-14 z-40 -mx-5 mb-4 px-5 py-3"

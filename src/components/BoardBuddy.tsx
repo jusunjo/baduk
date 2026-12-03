@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { HansuMascot } from "@/components/HansuMascot";
 import { useHansuAsk } from "@/hooks/useHansuAsk";
+import { useCoach } from "@/lib/coach";
 import { Spinner } from "./Screen";
 
 const IDLE_NUDGE_MS = 5000;
@@ -48,6 +49,7 @@ const DOCKED_SIZE = 40;
  */
 export function BoardBuddy({ docked = false }: { docked?: boolean } = {}) {
   const h = useHansuAsk();
+  const coach = useCoach();
   const [draft, setDraft] = useState("");
   const [nudge, setNudge] = useState(false);
   const [pos, setPos] = useState<Pos>(() => defaultPos());
@@ -154,7 +156,7 @@ export function BoardBuddy({ docked = false }: { docked?: boolean } = {}) {
             <input
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
-              placeholder="한수에게 묻기"
+              placeholder={`${coach.name}에게 묻기`}
               className="h-11 min-w-0 flex-1 rounded-full bg-white px-4 text-[14px] text-toss-ink outline-none ring-1 ring-[#eadcc8] placeholder:text-toss-mute focus:ring-toss-blue"
               disabled={h.loading}
               autoFocus
@@ -183,7 +185,7 @@ export function BoardBuddy({ docked = false }: { docked?: boolean } = {}) {
                 ? "buddy-scroll max-h-[min(40dvh,280px)] w-[min(calc(100vw-5.5rem),260px)] overflow-y-auto overflow-x-hidden"
                 : "max-w-[200px]"
             }`}
-            aria-label="한수에게 묻기"
+            aria-label={`${coach.name}에게 묻기`}
           >
             <p
               key={String(bubbleLabel).slice(0, 24)}
@@ -214,7 +216,7 @@ export function BoardBuddy({ docked = false }: { docked?: boolean } = {}) {
           onPointerCancel={onPointerUp}
           onClick={docked ? () => h.toggle() : undefined}
           className="pointer-events-auto touch-none shrink-0 drop-shadow-[0_8px_18px_rgba(92,61,30,0.18)] transition active:scale-95"
-          aria-label={docked ? "한수에게 묻기" : "한수에게 묻기 · 길게 끌어 이동"}
+          aria-label={docked ? `${coach.name}에게 묻기` : `${coach.name}에게 묻기 · 길게 끌어 이동`}
         >
           <HansuMascot size={docked ? DOCKED_SIZE : SIZE} bounce={idle || nudge} />
         </button>

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
+import { ModeGuide, useModeGuide } from "@/components/ModeGuide";
 import { PrimaryButton, Reveal, Screen } from "@/components/Screen";
 import {
   AI_LEVELS,
@@ -8,22 +9,43 @@ import {
   levelMeta,
   resultLabel,
   useAiGames,
+  normalizeLevelId,
   type AiBoardSize,
   type AiLevelId,
 } from "@/lib/aiGames";
+import { useProgress } from "@/lib/progress";
 import { sfx } from "@/lib/sfx";
 
 type Step = "hub" | "setup";
 
+function defaultLevelFromRank(rankId: string | null | undefined): AiLevelId {
+  if (!rankId || rankId === "beginner") return "g50";
+  const n = Number(rankId.replace(/^g/, ""));
+  if (!Number.isFinite(n)) return "g40";
+  if (n >= 45) return "g50";
+  if (n >= 35) return "g40";
+  if (n >= 28) return "g30";
+  if (n >= 23) return "g25";
+  if (n >= 18) return "g20";
+  if (n >= 13) return "g15";
+  if (n >= 9) return "g10";
+  if (n >= 6) return "g7";
+  if (n >= 4) return "g5";
+  if (n >= 2) return "g3";
+  return "g1";
+}
+
 export function AiHubPage() {
   const navigate = useNavigate();
   const location = useLocation();
+  const p = useProgress();
   const games = useAiGames();
+  const playGuide = useModeGuide("play");
   const [step, setStep] = useState<Step>(() =>
     (location.state as { openSetup?: boolean } | null)?.openSetup ? "setup" : "hub",
   );
   const [size, setSize] = useState<AiBoardSize>(9);
-  const [level, setLevel] = useState<AiLevelId>("normal");
+  const [level, setLevel] = useState<AiLevelId>(() => defaultLevelFromRank(p.rank?.id));
 
   useEffect(() => {
     if ((location.state as { openSetup?: boolean } | null)?.openSetup) {
@@ -68,8 +90,9 @@ export function AiHubPage() {
         </Reveal>
 
         <Reveal order={2} className="mt-6 px-1">
-          <p className="duo-t3 mb-2 text-[12px] font-extrabold uppercase tracking-wide">AI 레벨</p>
-          <div className="space-y-2">
+          <p className="duo-t3 mb-2 text-[12px] font-extrabold uppercase tracking-wide">상대 급수</p>
+          <p className="duo-t2 mb-3 break-keep text-[13px] font-semibold">AI가 대략 이 급수처럼 두게 맞춰요.</p>
+          <div className="grid grid-cols-3 gap-2">
             {AI_LEVELS.map((l) => {
               const on = level === l.id;
               return (
@@ -78,19 +101,16 @@ export function AiHubPage() {
                   type="button"
                   onClick={() => {
                     sfx.play("tap");
-                    setLevel(l.id);
+                    setLevel(normalizeLevelId(l.id));
                   }}
-                  className="flex w-full items-center justify-between rounded-2xl px-4 py-3.5 text-left transition active:scale-[0.98]"
+                  className="rounded-2xl px-2 py-3 text-center transition active:scale-[0.98]"
                   style={{
                     backgroundColor: on ? "rgba(88,204,2,0.16)" : "#1A2C33",
                     boxShadow: on ? "inset 0 0 0 2px #58CC02" : "inset 0 0 0 2px #37464F",
                   }}
                 >
-                  <span>
-                    <span className="block text-[17px] font-extrabold text-white">{l.label}</span>
-                    <span className="mt-0.5 block text-[12px] font-bold text-[#AEB8BE]">{l.blurb}</span>
-                  </span>
-                  <span className="text-[12px] font-extrabold tabular-nums text-[#7A8A92]">{l.visits}v</span>
+                  <span className="block text-[16px] font-extrabold text-white">{l.label}</span>
+                  <span className="mt-0.5 block text-[11px] font-bold leading-snug text-[#AEB8BE]">{l.blurb}</span>
                 </button>
               );
             })}
@@ -124,14 +144,17 @@ export function AiHubPage() {
 
   return (
     <Screen nav gray title="AI 대국">
+      <ModeGuide mode="play" open={step === "hub" && playGuide.open} onClose={playGuide.dismiss} />
       <Reveal className="px-1 pt-2">
         <div
           className="rounded-2xl px-4 py-4 text-white"
           style={{ backgroundColor: "#58CC02", boxShadow: "0 4px 0 #46A302" }}
         >
-          <p className="text-[13px] font-extrabold text-white/90">KataGo</p>
+          <p className="text-[13px] font-extrabold text-white/90">실전 적용</p>
           <p className="mt-0.5 text-[20px] font-extrabold tracking-tight">AI와 한 판</p>
-          <p className="mt-1 break-keep text-[13px] font-bold text-white/90">판 크기와 세기를 골라 두어요.</p>
+          <p className="mt-1 break-keep text-[13px] font-bold text-white/90">
+            배운 수를 두며 감을 익혀요. 급수에 맞는 세기부터.
+          </p>
         </div>
       </Reveal>
 
@@ -172,7 +195,13 @@ export function AiHubPage() {
                       {g.size}×{g.size} · {lv.label}
                     </p>
                     <p className="mt-0.5 text-[12px] font-bold text-[#AEB8BE]">
-                      {formatAiWhen(g.at)} · {g.moveCount}수 · {resultLabel(g.result)}
+                      {formatAiWhen(g.at)} · {resultLabel(g.result)}
+                      {g.scoreLead != null && Math.abs(g.scoreLead) >= 0.5
+                        ? ` · ${Math.abs(g.scoreLead).toFixed(1)}집`
+                        : ""}
+                    </p>
+                    <p className="mt-0.5 text-[11px] font-bold text-[#7A8A92]">
+                      {g.moveCount}수 · 포획 {g.capturesB ?? 0}–{g.capturesW ?? 0}
                     </p>
                   </div>
                 </li>

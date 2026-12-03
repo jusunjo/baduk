@@ -1,18 +1,23 @@
 import { useEffect, useState } from "react";
+import { CoachFace } from "@/components/CoachFace";
+import type { CoachId } from "@/data/coaches";
 import { haptic } from "@/lib/native";
 import type { TrackId } from "@/lib/ranks";
-import { Logo } from "./Logo";
 
 type Phase = "board" | "stone" | "title" | "out";
 
 export function GameStart({
   boardSize,
   rankLabel,
+  coachName = "하루",
+  coachId = "haru",
   onDone,
 }: {
   boardSize: 7 | 9 | 13 | 19;
   track: TrackId;
   rankLabel: string;
+  coachName?: string;
+  coachId?: CoachId;
   onDone: () => void;
 }) {
   const [phase, setPhase] = useState<Phase>("board");
@@ -78,8 +83,10 @@ export function GameStart({
           phase === "title" || phase === "out" ? "translate-y-0 opacity-100" : "translate-y-3 opacity-0"
         }`}
       >
-        <Logo size={56} className="animate-pop" />
-        <p className="duo-t2 mt-3 font-display text-[13px] font-semibold tracking-wide">한수</p>
+        <CoachFace coachId={coachId} size={64} bounce={false} className="animate-pop" />
+        <p className="mt-3 font-display text-[13px] font-semibold tracking-wide text-[#89E219]">
+          {coachName}랑 함께
+        </p>
         <p className="duo-t1 mt-1 text-[22px] font-bold tracking-tight">{rankLabel}로 시작</p>
         <p className="duo-t2 mt-1 text-[14px] font-semibold">{boardSize}줄 판 · 어렵지 않아요</p>
       </div>
